@@ -10,12 +10,13 @@ def fetch_latest():
     resp = requests.get(XKCD_RSS)
     resp.raise_for_status()
     root = ElementTree.fromstring(resp.text)
-    latest_item = root.find("./channel/item")
-    latest_id = latest_item.findtext("link").split('/')[-2]
-    description_html = latest_item.findtext("description")
-    img_url = re.search(r'src="([^"]+)"', description_html).group(1)
-    return latest_id, img_url
-
+    for item in root.findall("./channel/item"):
+        link = item.findtext("link")
+        m = re.fullmatch(r"https://xkcd\.com/(\d+)/?", link)
+        if m:
+            img_url = re.search(r'src="([^"]+)"', item.findtext("description")).group(1)
+            return m.group(1), img_url
+    raise ValueError("No comic found in feed")
 
 def get_img(url):
     return requests.get(url).content
